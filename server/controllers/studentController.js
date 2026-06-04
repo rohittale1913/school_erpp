@@ -480,7 +480,6 @@ export const getMyResults = async (req, res) => {
 
     const results = await Result.find({ studentId: student._id })
       .populate('examId', 'examName examType')
-      .populate('subject', 'name code')
       .lean()
       .sort({ createdAt: -1 });
 

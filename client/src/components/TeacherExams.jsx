@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { teacherAPI } from '../services/api';
-import { FiCalendar, FiClock, FiCheckCircle, FiPlay, FiAlertCircle } from 'react-icons/fi';
+import { FiCalendar, FiClock, FiCheckCircle, FiPlay, FiAlertCircle, FiEdit2 } from 'react-icons/fi';
+import TeacherMarksEntry from './TeacherMarksEntry';
 
 const TeacherExams = () => {
   const [exams, setExams] = useState([]);
@@ -8,6 +9,8 @@ const TeacherExams = () => {
   const [error, setError] = useState('');
   const [expandedExam, setExpandedExam] = useState(null);
   const [filter, setFilter] = useState('all');
+  const [marksModalOpen, setMarksModalOpen] = useState(false);
+  const [selectedExamForMarks, setSelectedExamForMarks] = useState(null);
 
   useEffect(() => {
     const fetchExams = async () => {
@@ -84,6 +87,11 @@ const TeacherExams = () => {
       'practical': 'bg-yellow-100 text-yellow-800'
     };
     return colors[type] || 'bg-slate-100 text-slate-800';
+  };
+
+  const handleEnterMarks = (examId) => {
+    setSelectedExamForMarks(examId);
+    setMarksModalOpen(true);
   };
 
   return (
@@ -278,12 +286,47 @@ const TeacherExams = () => {
                       </p>
                     </div>
                   )}
+
+                  {/* Action Buttons */}
+                  <div className="flex gap-2 pt-4 border-t border-slate-300">
+                    {(exam.status === 'ongoing' || exam.status === 'completed') && (
+                      <button
+                        onClick={() => handleEnterMarks(exam._id)}
+                        className="flex-1 px-4 py-2 bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-lg text-sm font-semibold hover:shadow-md transition flex items-center justify-center gap-2"
+                      >
+                        <FiEdit2 className="text-lg" />
+                        Enter Marks
+                      </button>
+                    )}
+                  </div>
                 </div>
               )}
             </div>
           ))
         )}
       </div>
+
+      {/* Marks Entry Modal */}
+      <TeacherMarksEntry
+        isOpen={marksModalOpen}
+        onClose={() => {
+          setMarksModalOpen(false);
+          setSelectedExamForMarks(null);
+        }}
+        onSuccess={() => {
+          // Refresh exams
+          const fetchExams = async () => {
+            try {
+              const response = await teacherAPI.getMyExams();
+              setExams(response.data.exams || []);
+            } catch (err) {
+              console.error('Failed to refresh exams:', err);
+            }
+          };
+          fetchExams();
+        }}
+        examId={selectedExamForMarks}
+      />
     </div>
   );
 };

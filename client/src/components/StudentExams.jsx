@@ -188,7 +188,7 @@ const StudentExams = () => {
                           {exam.subjects.map((subject, idx) => (
                             <div key={idx} className="flex items-center gap-2 text-sm text-slate-600">
                               <span className="w-1.5 h-1.5 rounded-full bg-blue-600"></span>
-                              {subject.name} {subject.code && `(${subject.code})`}
+                              {typeof subject === 'string' ? subject : (subject.name || subject.subjectName)}
                             </div>
                           ))}
                         </div>

@@ -154,7 +154,7 @@ const FeeManagement = () => {
             <h1 className="text-4xl font-bold bg-gradient-to-r from-slate-900 to-green-600 bg-clip-text text-transparent">
               Fee Reports & Monitoring
             </h1>
-            <p className="text-slate-500 mt-2">View fee statistics, payments, and collection status by class and student</p>
+            {/* <p className="text-slate-500 mt-2">View fee statistics, payments, and collection status by class and student</p> */}
           </div>
           <div className="flex gap-3">
             <button

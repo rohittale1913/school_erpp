@@ -146,7 +146,7 @@ const StudentResults = () => {
                       {result.examId?.examName || 'N/A'}
                     </td>
                     <td className="px-6 py-4 text-sm text-slate-600">
-                      {result.subject?.name || 'N/A'}
+                      {typeof result.subject === 'string' ? result.subject : (result.subject?.name || 'N/A')}
                     </td>
                     <td className="px-6 py-4 text-sm text-center font-semibold text-slate-900">
                       {result.marksObtained}/{result.totalMarks}
@@ -180,7 +180,7 @@ const StudentResults = () => {
             {results.map((result, idx) => (
               <div key={idx}>
                 <div className="flex justify-between items-center mb-1">
-                  <span className="text-sm font-medium text-slate-700">{result.subject?.name || 'Unknown'}</span>
+                  <span className="text-sm font-medium text-slate-700">{typeof result.subject === 'string' ? result.subject : (result.subject?.name || 'Unknown')}</span>
                   <span className="text-sm font-bold text-slate-900">{result.percentage}%</span>
                 </div>
                 <div className="w-full bg-slate-200 rounded-full h-2">

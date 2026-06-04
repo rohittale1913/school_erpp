@@ -853,37 +853,115 @@ export const gradeAssignment = async (req, res) => {
 // Get my exams (for teacher's classes)
 export const getMyExams = async (req, res) => {
   try {
+    console.log('📚 getMyExams called for userId:', req.user.id);
+    
     const teacher = await Teacher.findOne({ userId: req.user.id }).lean();
+    console.log('📚 Teacher found:', teacher ? teacher._id : 'NOT FOUND');
     
     if (!teacher) {
       return res.status(404).json({ message: 'Teacher not found' });
     }
 
-    const exams = await Exam.find({ class: { $in: teacher.classes } })
-      .populate('createdBy', 'name email')
+    // Get teacher's class assignments to know which classes and subjects they teach
+    const assignments = await ClassSubjectTeacher.find({
+      teacherId: teacher._id,
+      isActive: true
+    }).lean();
+
+    console.log('📚 Assignments found:', assignments.length);
+    
+    if (!assignments || assignments.length === 0) {
+      return res.json({
+        exams: [],
+        totalExams: 0,
+        summary: { upcoming: 0, ongoing: 0, completed: 0 }
+      });
+    }
+
+    // Extract class IDs the teacher is assigned to - convert to strings
+    const classIds = [...new Set(assignments.map(a => {
+      const classId = a.classId;
+      return typeof classId === 'object' ? classId._id || classId : classId;
+    }).map(id => id.toString()))];
+
+    console.log('📚 Class IDs:', classIds);
+
+    if (classIds.length === 0) {
+      return res.json({
+        exams: [],
+        totalExams: 0,
+        summary: { upcoming: 0, ongoing: 0, completed: 0 }
+      });
+    }
+
+    // Get exams for those classes
+    const exams = await Exam.find({ classId: { $in: classIds } })
+      .populate('classId', 'className section')
       .lean()
       .sort({ startDate: -1 });
 
-    // Add calculated fields
-    const enrichedExams = exams.map(e => {
-      const now = new Date();
-      const startDate = new Date(e.startDate);
-      const endDate = new Date(e.endDate);
+    console.log('📚 Exams found:', exams.length);
 
-      let status = 'upcoming';
-      if (now >= startDate && now <= endDate) {
-        status = 'ongoing';
-      } else if (now > endDate) {
-        status = 'completed';
-      }
+    // Filter exams to only show those where teacher teaches at least one of the subjects
+    const enrichedExams = exams
+      .filter(e => e.classId) // Ensure classId exists
+      .map(e => {
+        try {
+          const now = new Date();
+          const startDate = new Date(e.startDate);
+          const endDate = new Date(e.endDate);
 
-      return {
-        ...e,
-        status,
-        daysUntilExam: Math.ceil((startDate - now) / (1000 * 60 * 60 * 24)),
-        duration: Math.ceil((endDate - startDate) / (1000 * 60))
-      };
-    });
+          // Validate dates
+          if (isNaN(startDate.getTime()) || isNaN(endDate.getTime())) {
+            console.warn('Invalid dates for exam:', e._id, 'startDate:', e.startDate, 'endDate:', e.endDate);
+            return null;
+          }
+
+          let status = 'upcoming';
+          if (now >= startDate && now <= endDate) {
+            status = 'ongoing';
+          } else if (now > endDate) {
+            status = 'completed';
+          }
+
+          // Get teacher's assignments for this class
+          const classIdStr = typeof e.classId === 'object' 
+            ? (e.classId._id || e.classId).toString() 
+            : e.classId.toString();
+          
+          const classAssignment = assignments.find(a => {
+            const aClassId = typeof a.classId === 'object' 
+              ? (a.classId._id || a.classId).toString() 
+              : a.classId.toString();
+            return aClassId === classIdStr;
+          });
+          
+          // Check if exam has no subjects (all exams) or if teacher teaches these subjects
+          // e.subjects is now an array of strings (subject names)
+          const teachesSubjects = !e.subjects || e.subjects.length === 0 || 
+            e.subjects.some(subj => {
+              // subj is now a string, so compare directly with teacher's assigned subjects
+              return classAssignment && classAssignment.subjects && 
+                classAssignment.subjects.includes(subj);
+            });
+
+          return {
+            ...e,
+            status,
+            daysUntilExam: Math.ceil((startDate - now) / (1000 * 60 * 60 * 24)) || 0,
+            duration: Math.ceil((endDate - startDate) / (1000 * 60)) || 0,
+            class: typeof e.classId === 'object' ? e.classId.className : 'N/A',
+            section: typeof e.classId === 'object' ? e.classId.section : 'N/A',
+            teachesSubjects
+          };
+        } catch (err) {
+          console.error('Error mapping exam:', e._id, err);
+          return null;
+        }
+      })
+      .filter(e => e && e.teachesSubjects); // Only show exams teacher teaches
+
+    console.log('📚 Enriched exams:', enrichedExams.length);
 
     // Summary stats
     const summary = {
@@ -898,7 +976,8 @@ export const getMyExams = async (req, res) => {
       summary
     });
   } catch (error) {
-    console.error('Error fetching exams:', error);
+    console.error('❌ Error in getMyExams:', error.message);
+    console.error('Stack:', error.stack);
     res.status(500).json({ message: 'Failed to fetch exams', error: error.message });
   }
 };
@@ -909,7 +988,6 @@ export const getExamDetail = async (req, res) => {
     const { examId } = req.params;
 
     const exam = await Exam.findById(examId)
-      .populate('createdBy', 'name email')
       .lean();
 
     if (!exam) {

@@ -83,10 +83,10 @@ const TeacherAssignments = () => {
     <div className="space-y-8">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-5xl font-bold bg-gradient-to-r from-slate-900 via-blue-600 to-slate-900 bg-clip-text text-transparent">
-            My Assignments
-          </h1>
-          <p className="text-slate-600 mt-2">Create and manage assignments for your classes</p>
+            {/* <h1 className="text-5xl font-bold bg-gradient-to-r from-slate-900 via-blue-600 to-slate-900 bg-clip-text text-transparent">
+              My Assignments
+            </h1> */}
+          {/* <p className="text-slate-600 mt-2">Create and manage assignments for your classes</p> */}
         </div>
         <button
           onClick={() => navigate('/teacher/assignments/create')}

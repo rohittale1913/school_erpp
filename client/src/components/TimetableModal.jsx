@@ -20,6 +20,7 @@ const TimetableModal = ({ isOpen, onClose, onSave, editingEntry, selectedClassId
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [debugInfo, setDebugInfo] = useState(null); // For debugging
+  const [applyToAllDays, setApplyToAllDays] = useState(false); // For bulk day creation
 
   const daysOfWeek = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -60,6 +61,7 @@ const TimetableModal = ({ isOpen, onClose, onSave, editingEntry, selectedClassId
           academicYear: academicYear
         }));
       }
+      setApplyToAllDays(false); // Reset checkbox when opening modal
     }
   }, [isOpen, editingEntry, selectedClassId, academicYear]);
 
@@ -174,7 +176,21 @@ const TimetableModal = ({ isOpen, onClose, onSave, editingEntry, selectedClassId
     e.preventDefault();
     if (!validateForm()) return;
 
-    onSave(formData);
+    if (applyToAllDays && !editingEntry) {
+      // Create entries for all weekdays
+      const entriesToCreate = daysOfWeek.map(day => ({
+        ...formData,
+        day: day
+      }));
+      
+      // Call onSave for each day entry
+      entriesToCreate.forEach(entry => {
+        onSave(entry);
+      });
+    } else {
+      // Create single entry for selected day
+      onSave(formData);
+    }
   };
 
   if (!isOpen) return null;
@@ -289,7 +305,8 @@ const TimetableModal = ({ isOpen, onClose, onSave, editingEntry, selectedClassId
               name="day"
               value={formData.day}
               onChange={handleChange}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              disabled={applyToAllDays}
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed"
             >
               {daysOfWeek.map(day => (
                 <option key={day} value={day}>
@@ -297,7 +314,32 @@ const TimetableModal = ({ isOpen, onClose, onSave, editingEntry, selectedClassId
                 </option>
               ))}
             </select>
+            {applyToAllDays && (
+              <p className="text-sm text-blue-600 mt-2 font-medium">
+                ✓ Entry will be created for all weekdays (Monday - Saturday)
+              </p>
+            )}
           </div>
+
+          {/* Apply to All Days Checkbox */}
+          {!editingEntry && (
+            <div className="border border-blue-200 bg-blue-50 rounded-lg p-4">
+              <label className="flex items-center gap-3 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={applyToAllDays}
+                  onChange={(e) => setApplyToAllDays(e.target.checked)}
+                  className="w-5 h-5 text-blue-600 rounded focus:ring-2 focus:ring-blue-500"
+                />
+                <span className="text-sm font-medium text-gray-900">
+                  Apply to all weekdays (Monday - Saturday)
+                </span>
+              </label>
+              <p className="text-xs text-gray-600 ml-8 mt-1">
+                When checked, this timetable entry will be created for every day of the week with the same time and subject.
+              </p>
+            </div>
+          )}
 
           {/* Times */}
           <div className="grid grid-cols-2 gap-4">

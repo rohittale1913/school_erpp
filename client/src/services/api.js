@@ -205,6 +205,7 @@ export const feeAPI = {
 // Exam APIs
 export const examAPI = {
   getAll: () => api.get('/exams'),
+  getExam: (examId) => api.get(`/exams/${examId}`),
   create: (data) => api.post('/exams', data),
   update: (examId, data) => api.put(`/exams/${examId}`, data),
   delete: (examId) => api.delete(`/exams/${examId}`),

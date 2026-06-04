@@ -512,7 +512,7 @@ export const getClassStudents = async (req, res) => {
       section: section,
       isActive: true
     })
-      .select('studentId name rollNumber email parentName parentContact')
+      .select('_id studentId name rollNumber email parentName parentContact')
       .sort({ rollNumber: 1 })
       .lean();
 

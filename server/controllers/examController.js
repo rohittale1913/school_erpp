@@ -6,8 +6,7 @@ import Student from '../models/Student.js';
 export const getAllExams = async (req, res) => {
   try {
     const exams = await Exam.find()
-      .populate('classId', 'className section')
-      .populate('subjects', 'name');
+      .populate('classId', 'className section');
     res.json(exams);
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -46,7 +45,29 @@ export const createExam = async (req, res) => {
 // Add marks
 export const addMarks = async (req, res) => {
   try {
+    console.log('📝 addMarks request body:', JSON.stringify(req.body));
+    
     const { studentId, examId, subject, marksObtained, totalMarks } = req.body;
+
+    // Validate required fields with detailed error
+    const missingFields = [];
+    if (!studentId) missingFields.push('studentId');
+    if (!examId) missingFields.push('examId');
+    if (!subject) missingFields.push('subject');
+    if (marksObtained === undefined || marksObtained === null) missingFields.push('marksObtained');
+    if (!totalMarks) missingFields.push('totalMarks');
+
+    if (missingFields.length > 0) {
+      console.error('❌ Missing fields:', missingFields);
+      console.error('📦 Received body:', req.body);
+      return res.status(400).json({ 
+        message: `Missing required fields: ${missingFields.join(', ')}`,
+        missingFields,
+        received: req.body
+      });
+    }
+
+    console.log('✅ All fields present. studentId:', studentId, 'examId:', examId, 'subject:', subject);
 
     // Calculate grade
     const percentage = (marksObtained / totalMarks) * 100;
@@ -94,21 +115,37 @@ export const getStudentResults = async (req, res) => {
   try {
     const { studentId } = req.params;
     const results = await Result.find({ studentId })
-      .populate('examId', 'examName examType')
-      .populate('subject', 'name');
+      .populate('examId', 'examName examType');
     res.json(results);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
 };
 
-// Get exam results
+// Get exam by ID with populated classId
+export const getExam = async (req, res) => {
+  try {
+    const { examId } = req.params;
+    const exam = await Exam.findById(examId)
+      .populate('classId', 'className section')
+      .lean();
+
+    if (!exam) {
+      return res.status(404).json({ message: 'Exam not found' });
+    }
+
+    res.json(exam);
+  } catch (error) {
+    console.error('Error fetching exam:', error);
+    res.status(500).json({ message: 'Failed to fetch exam', error: error.message });
+  }
+};
+
 export const getExamResults = async (req, res) => {
   try {
     const { examId } = req.params;
     const results = await Result.find({ examId })
-      .populate('studentId', 'name studentId rollNumber')
-      .populate('subject', 'name');
+      .populate('studentId', 'name studentId rollNumber');
     res.json(results);
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -126,8 +163,7 @@ export const generateReportCard = async (req, res) => {
     }
 
     const results = await Result.find({ studentId })
-      .populate('examId', 'examName examType')
-      .populate('subject', 'name');
+      .populate('examId', 'examName examType');
 
     const groupedByExam = {};
     results.forEach(result => {
@@ -140,7 +176,7 @@ export const generateReportCard = async (req, res) => {
         };
       }
       groupedByExam[examId].subjects.push({
-        name: result.subject.name,
+        name: result.subject,
         marks: result.marksObtained,
         totalMarks: result.totalMarks,
         percentage: result.percentage,
@@ -180,7 +216,7 @@ export const updateExam = async (req, res) => {
         updatedAt: Date.now()
       },
       { new: true }
-    ).populate('classId', 'className section').populate('subjects', 'name');
+    ).populate('classId', 'className section');
 
     if (!exam) {
       return res.status(404).json({ message: 'Exam not found' });
@@ -215,4 +251,4 @@ export const deleteExam = async (req, res) => {
   }
 };
 
-export default { getAllExams, createExam, updateExam, deleteExam, addMarks, getStudentResults, getExamResults, generateReportCard };
+export default { getAllExams, getExam, createExam, updateExam, deleteExam, addMarks, getStudentResults, getExamResults, generateReportCard };

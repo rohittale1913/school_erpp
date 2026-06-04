@@ -7,7 +7,7 @@ import { FiBookOpen, FiCalendar, FiUsers, FiMail, FiPhone, FiUser, FiClipboard, 
 import StudentAttendance from '../components/StudentAttendance';
 import StudentAssignments from '../components/StudentAssignments';
 import StudentExams from '../components/StudentExams';
-import StudentResults from '../components/StudentResults';
+import ReportCard from '../components/ReportCard';
 import StudentFees from '../components/StudentFees';
 import StudentSubjects from '../components/StudentSubjects';
 
@@ -281,7 +281,7 @@ const StudentDashboard = () => {
           {activeTab === 'exams' && <StudentExams />}
 
           {/* Results Tab */}
-          {activeTab === 'results' && <StudentResults />}
+          {activeTab === 'results' && <ReportCard />}
 
           {/* Fees Tab */}
           {activeTab === 'fees' && <StudentFees />}
